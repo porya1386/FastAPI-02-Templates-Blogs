@@ -204,7 +204,7 @@ def delete_post(post_id:int,db:Annotated[Session,Depends(get_db)]):
         "message":"Post Deleted",
         "post_id":post_id
     }
-@app.get("/users/{user_id}", include_in_schema=False, name="user_posts_page")
+@app.get("/users/{user_id}", include_in_schema=False, name="user_posts")
 def user_posts_page(
     request: Request,
     user_id: int,
