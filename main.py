@@ -5,7 +5,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException # fastapi built in on starlette and starlette that raise the erorr not fastapi
 
-from schemas import PostCreate , PostResponse , UserCreate , UserResponse # We dont need post base that other inherite from
+from schemas import ( 
+    PostCreate , 
+    PostResponse , 
+    PostUpdate ,
+    UserCreate , 
+    UserResponse , 
+    UserUpdate
+ ) # We dont need post base that other inherite from
 
 from typing import Annotated
 
@@ -56,7 +63,7 @@ def create_user(user: UserCreate, db:Annotated[Session,Depends(get_db)]):
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail = "UserName Already Exist",
+            detail = "User Already Exist",
         )
 
     result = db.execute(select(models.User).where(models.User.email == user.email)) # check if there is a exisitng user 
@@ -126,6 +133,49 @@ def get_user_posts(user_id: int, db:Annotated[Session,Depends(get_db)]):
 
     return posts
 
+@app.patch("/api/users/{user_id}", response_model=UserResponse)
+def update_user( user_id: int, user_update: UserUpdate, db:Annotated[Session,Depends(get_db)],):
+    # Check user exist
+    result = db.execute(select(models.User).where(models.User.id == user_id))
+    user = result.scalars().first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User Not Found"
+        )
+
+    if user_update.username is not None and user_update.username != user.username:
+        result = db.execute(select(models.User).where(models.User.username == user_update.username))
+        existing_user = result.scalars().first()
+        if existing_user:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Username Already Exist"
+            )
+
+    if user_update.email is not None and user_update.email != user.email:
+        result = db.execute(select(models.User.email).where (models.User.email == user_update.email))
+        existing_email = result.scalars.first()
+        if existing_email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="User Email Already Registered"
+            )
+    # if we wanted we could use a loop for it but we can check it by hand either 
+    # update_data = user_update.model_dump(exclude_unset=True)
+    # for field , value in update_data:
+    #     setattr(user,field , value )
+    if  user_update.username is not None:
+        user.username = user_update.username
+    if user_update.email is not None:
+        user.email = user_update.email
+    if user_update.image_file is not None:
+        user.image_file = user_update.image_file
+
+    db.commit()
+    db.refresh(user)
+    return user   
+
 
 
 @app.get("/api/posts", response_model=list[PostResponse]) # giving it the schemas so we got a list of PostResponse data type 
@@ -133,6 +183,56 @@ def get_posts(db:Annotated[Session,Depends(get_db)]):
     result = db.execute(select(models.Post)) # query all of the posts
     posts = result.scalars().all()
     return posts
+
+@app.put("/api/posts/{post_id}",response_model=PostResponse)
+def update_post_full(post_id: int,post_data: PostCreate,db:Annotated[Session,Depends(get_db)]):
+    result = db.execute(select(models.Post).where(models.Post.id == post_id))
+    post = result.scalars().first()
+    # Check if post exists
+    if not post:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Post Not Found"
+        )
+    # Check if user_id match with post.user_id so the post blongs to the guy
+    if post_data.user_id != post.user_id:
+        result = db.execute(select(models.User).where(models.User.id == post_data.user_id))
+        user = result.scalars().first()
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User Not Found"
+            )
+
+    # Updating Fields its a put method not patch
+    post.title = post_data.title
+    post.content = post_data.content
+    post.user_id = post_data.user_id
+    
+    db.commit()
+    db.refresh(post)
+    return post
+
+@app.patch("/api/posts/{post_id}",response_model=PostResponse)
+def update_post_partial(post_id: int,post_data: PostUpdate,db:Annotated[Session,Depends(get_db)]):
+    result = db.execute(select(models.Post).where(models.Post.id == post_id))
+    post = result.scalars().first()
+    # Check if post exists
+    if not post:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Post Not Found"
+        )
+
+    update_data = post_data.model_dump(exclude_unset=True)
+
+    for field , value in update_data.items():
+        setattr(post, field, value)
+
+    db.commit()
+    db.refresh(post)
+    return post
+ 
 
 
 

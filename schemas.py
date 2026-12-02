@@ -17,13 +17,26 @@ class UserResponse(UserBase):
     image_file: str | None
     image_path: str
 
+class UserUpdate(UserBase):
+    username: str | None = Field(default=None,min_length=1,max_length=50)
+    email: str | None = Field(default=None,max_length=120)
+    image_file: str | None = Field(default=None,min_length=1,max_length=50)
+
+
+
 class PostBase(BaseModel):
     title: str = Field(min_length=1,max_length=100)
     content: str = Field(min_length=1)
    
 
+class PostUpdate(PostBase):
+    title: str | None = Field(default=None,min_length=1,max_length=100)
+    content: str | None = Field(default=None,min_length=1)
+    
+
 class PostCreate(PostBase):
     user_id : int # TEMPORARY
+
 
 class PostResponse(PostBase):
     model_config =  ConfigDict(from_attributes=True) # We allow it to read attr so insted of post.title we can get post.1 an attr so we get both kwrgs and args

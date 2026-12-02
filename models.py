@@ -18,8 +18,8 @@ class User(Base):
         nullable=True,
         default=None,
     )
-
-    posts: Mapped[list[Post]] = relationship(back_populates='author') # foregin key Har User Be Author vasle va mitone bashe 1 be 1 1=1
+    # cascase will delete all the user posts when user delete his account 
+    posts: Mapped[list[Post]] = relationship(back_populates='author',cascade="all, delete-orphan") # foregin key Har User Be Author vasle va mitone bashe 1 be 1 1=1
 
     @property
     def image_path(self) -> str:
