@@ -13,14 +13,17 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True,index=True)
     username: Mapped[str] = mapped_column(String(50), unique=True,nullable=False)
     email: Mapped[str] = mapped_column(String(120), unique=True, nullable=True)
+    password_hash: Mapped[str] = mapped_column(String(200),nullable=False)
     image_file: Mapped[str | None] = mapped_column(
         String(20),
         nullable=True,
         default=None,
     )
+
+    
+
     # cascase will delete all the user posts when user delete his account 
     posts: Mapped[list[Post]] = relationship(back_populates='author',cascade="all, delete-orphan") # foregin key Har User Be Author vasle va mitone bashe 1 be 1 1=1
-
     @property
     def image_path(self) -> str:
         if self.image_file:
